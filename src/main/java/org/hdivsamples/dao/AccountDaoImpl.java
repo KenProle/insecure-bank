@@ -74,7 +74,7 @@ public class AccountDaoImpl implements AccountDao {
 
 	@Override
 	public List<Account> findUsersByUsername(final String username) {
-		String str = "select * from account where username='" + username + "'";
+		String str = "select * from account where username=?";
 
 		RowMapper<Account> rowMapper = new RowMapper<Account>() {
 			@Override
@@ -88,7 +88,7 @@ public class AccountDaoImpl implements AccountDao {
 			}
 		};
 
-		return jdbcTemplate.query(str, rowMapper);
+		return jdbcTemplate.query(str, new Object[] { username }, rowMapper);
 	}
 
 	@Override
