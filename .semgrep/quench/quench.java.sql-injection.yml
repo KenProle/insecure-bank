@@ -1,0 +1,40 @@
+# Added by Quench for SQL injection (CWE-89, CWE-564)
+# Source: template prevention/rules/java/sql-injection.yaml
+# Checked with Semgrep 1.189.0: matches the vulnerable lines, not the fixed ones
+rules:
+  - id: quench.java.sql-injection
+    languages: [java]
+    severity: ERROR
+    message: >-
+      SQL text built by concatenating or formatting values reaches a query call. Pass every
+      value as a bound parameter (`?` placeholders with JdbcTemplate or PreparedStatement);
+      pick a variable table or column name from a fixed allow-list.
+    metadata:
+      cwe: ["CWE-89", "CWE-564"]
+      quench: template
+    patterns:
+      - pattern-either:
+          - patterns:
+              - pattern-either:
+                  - pattern-inside: |
+                      $T $S = $A + $B;
+                      ...
+                  - pattern-inside: |
+                      $T $S = String.format(...);
+                      ...
+                  - pattern-inside: |
+                      $T $S = $A.concat(...);
+                      ...
+              - pattern-not-inside: |
+                  $T $S = "...";
+                  ...
+              - pattern: $DB.$M($S, ...)
+          - patterns:
+              - pattern-either:
+                  - pattern: $DB.$M($A + $B, ...)
+                  - pattern: $DB.$M(String.format(...), ...)
+                  - pattern: $DB.$M($A.concat(...), ...)
+              - pattern-not: $DB.$M("...", ...)
+      - metavariable-regex:
+          metavariable: $M
+          regex: ^(query|queryForObject|queryForList|queryForMap|queryForRowSet|queryForStream|update|batchUpdate|execute|executeQuery|executeUpdate|executeLargeUpdate|addBatch|prepareStatement|prepareCall)$
