@@ -111,11 +111,20 @@ public class DashboardController {
 
 	@RequestMapping(value = "/userDetail/creditCardImage", method = RequestMethod.GET)
 	public void getCreditCardImage(@RequestParam(value = "url") final String image, final HttpServletResponse response) throws IOException {
+		if (!("classpath:creditCards/visa.png".equals(image) || "classpath:creditCards/amex.png".equals(image)
+				|| "classpath:creditCards/mastercard.png".equals(image))) {
+			response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+			return;
+		}
 		String downLoadImgFileName = InsecureBankUtils.getNameWithoutExtension(image) + "." + InsecureBankUtils.getFileExtension(image);
 		// download
 		response.setHeader("content-disposition", "attachment;fileName=" + downLoadImgFileName);
-		URL u = new URL(image);
-		writeResponse(u.openStream(), response.getOutputStream());
+		InputStream is = DashboardController.class.getResourceAsStream("/" + image.substring("classpath:".length()));
+		if (is == null) {
+			response.sendError(HttpServletResponse.SC_NOT_FOUND);
+			return;
+		}
+		writeResponse(is, response.getOutputStream());
 	}
 
 	@RequestMapping(value = "/userDetail/avatar/update", method = RequestMethod.POST)

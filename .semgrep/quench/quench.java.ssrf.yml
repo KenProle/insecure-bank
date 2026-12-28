@@ -1,0 +1,31 @@
+# Added by Quench for Server-side request forgery (CWE-918)
+# Source: template prevention/rules/java/ssrf.yaml
+# Checked with Semgrep 1.189.0: matches the vulnerable lines, not the fixed ones
+rules:
+  - id: quench.java.ssrf
+    languages: [java]
+    severity: ERROR
+    message: >-
+      A URL taken from request data is fetched by the server. Fetch only URLs whose scheme and
+      host are on a fixed allow-list, or map a key from the request to a URL kept on the server.
+    metadata:
+      cwe: ["CWE-918"]
+      quench: template
+    mode: taint
+    pattern-sources:
+      - patterns:
+          - pattern-inside: |
+              $RET $METHOD(..., @RequestParam(...) $TYPE $SOURCE, ...) { ... }
+          - pattern: $SOURCE
+      - patterns:
+          - pattern-inside: |
+              $RET $METHOD(..., @PathVariable(...) $TYPE $SOURCE, ...) { ... }
+          - pattern: $SOURCE
+      - pattern: (HttpServletRequest $REQ).getParameter(...)
+    pattern-sinks:
+      - pattern-either:
+          - pattern: new URL(...)
+          - pattern: URI.create(...)
+          - pattern: new URI(...)
+          - pattern: (RestTemplate $RT).$M(...)
+          - pattern: (WebClient $WC).$M(...)
